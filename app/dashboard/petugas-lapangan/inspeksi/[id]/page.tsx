@@ -35,6 +35,8 @@ export default function DetailInspeksi() {
   const [inspeksi, setInspeksi] = useState<Inspeksi | null>(null);
   const [loading, setLoading] = useState(true);
   const [generatingPDF, setGeneratingPDF] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchInspeksi = async () => {
@@ -82,11 +84,10 @@ export default function DetailInspeksi() {
     );
   };
 
-  const handleGeneratePDF = async () => {
-    if (!inspeksi) return;
+  const generatePDFDocument = async (forPreview: boolean = false) => {
+    if (!inspeksi) return null;
     
     try {
-      setGeneratingPDF(true);
       
       const doc = new jsPDF({
         orientation: "portrait",
@@ -98,24 +99,98 @@ export default function DetailInspeksi() {
       const kelengkapanSarana = dataKhusus.kelengkapanSarana || {};
       const kelengkapanKendaraan = dataKhusus.kelengkapanKendaraan || {};
       
-      // Helper untuk kelengkapan list
+      // Helper untuk kelengkapan list - EXACT SAME as PreviewInspeksi
       const getKelengkapanList = (kategori: string, type: 'sarana' | 'kendaraan'): string[] => {
         const lists: Record<string, { sarana: string[], kendaraan: string[] }> = {
           DEREK: {
-            sarana: ["Towing Hook/Pengait Derek", "Winch/Kerekan", "Sling/Belt Derek", "Wheel Lift System", "Safety Chain/Rantai Pengaman", "Lampu Rotator Kuning", "Rambu Peringatan (Traffic Cone)", "Radio Komunikasi (HT)", "Alat Pemadam Api Ringan (APAR)", "Toolkit Derek Lengkap"],
-            kendaraan: ["STNK (Asli & Fotokopi)", "KIR Kendaraan", "Surat Izin Operasional", "Buku Panduan Kendaraan", "Ban Serep", "Dongkrak & Kunci Roda", "Segitiga Pengaman", "Kotak P3K", "Toolkit/Perkakas Dasar", "Dokumentasi Inspeksi Sebelumnya"]
+            sarana: [
+              "Towing Hook/Pengait Derek",
+              "Winch/Kerekan",
+              "Sling/Belt Derek",
+              "Wheel Lift System",
+              "Safety Chain/Rantai Pengaman",
+              "Lampu Rotator Kuning",
+              "Rambu Peringatan (Traffic Cone)",
+              "Radio Komunikasi (HT)",
+              "Alat Pemadam Api Ringan (APAR)",
+              "Toolkit Derek Lengkap",
+            ],
+            kendaraan: [
+              "STNK (Asli & Fotokopi)",
+              "KIR Kendaraan",
+              "Surat Izin Operasional",
+              "Buku Panduan Kendaraan",
+              "Ban Serep",
+              "Dongkrak & Kunci Roda",
+              "Segitiga Pengaman",
+              "Kotak P3K",
+              "Toolkit/Perkakas Dasar",
+              "Dokumentasi Inspeksi Sebelumnya",
+            ]
           },
           PLAZA: {
-            sarana: ["Traffic Cone (min 10 unit)", "Safety Vest", "Rambu Lalu Lintas Portable", "Lampu Rotator/Warning Light", "Radio Komunikasi (HT)", "Alat Pemadam Api Ringan (APAR)", "Pembatas Jalan (Barier)", "Megaphone/TOA", "Alat Bantu Pernafasan (Masker)", "Peralatan Kebersihan"],
-            kendaraan: ["STNK (Asli & Fotokopi)", "KIR Kendaraan", "Surat Izin Operasional", "Buku Panduan Kendaraan", "Ban Serep", "Dongkrak & Kunci Roda", "Segitiga Pengaman", "Kotak P3K", "Toolkit/Perkakas Dasar", "Dokumentasi Inspeksi Sebelumnya"]
+            sarana: [
+              "Traffic Cone (min 10 unit)",
+              "Safety Vest",
+              "Rambu Lalu Lintas Portable",
+              "Lampu Rotator/Warning Light",
+              "Radio Komunikasi (HT)",
+              "Alat Pemadam Api Ringan (APAR)",
+              "Pembatas Jalan (Barier)",
+              "Megaphone/TOA",
+              "Alat Bantu Pernafasan (Masker)",
+              "Peralatan Kebersihan",
+            ],
+            kendaraan: [
+              "STNK (Asli & Fotokopi)",
+              "KIR Kendaraan",
+              "Surat Izin Operasional",
+              "Buku Panduan Kendaraan",
+              "Ban Serep",
+              "Dongkrak & Kunci Roda",
+              "Segitiga Pengaman",
+              "Kotak P3K",
+              "Toolkit/Perkakas Dasar",
+              "Dokumentasi Inspeksi Sebelumnya",
+            ]
           },
           KAMTIB: {
-            sarana: ["Rompi keselamatan kerja", "Sepatu Safety", "Sabuk Pentungan dll"],
-            kendaraan: ["Rubber Cone", "Bendera Merah/Tongkat", "Handy Talky"]
+            sarana: [
+              "Rompi keselamatan kerja",
+              "Sepatu Safety",
+              "Sabuk Pentungan dll",
+            ],
+            kendaraan: [
+              "Rubber Cone",
+              "Bendera Merah/Tongkat",
+              "Handy Talky",
+            ]
           },
           RESCUE: {
-            sarana: ["Hydraulic Rescue Tool (Jaws of Life)", "Tali Kerma/Rope Rescue", "Harness & Karabiner", "Alat Pemotong (Cutter/Saw)", "Lampu Sorot/Searchlight", "Radio Komunikasi (HT)", "Tabung Oksigen Portable", "Alat Pemadam Api Ringan (APAR)", "Stretcher/Tandu Lipat", "Life Jacket/Pelampung"],
-            kendaraan: ["STNK (Asli & Fotokopi)", "KIR Kendaraan", "Surat Izin Operasional", "Buku Panduan Kendaraan", "Ban Serep", "Dongkrak & Kunci Roda", "Segitiga Pengaman", "Kotak P3K", "Toolkit/Perkakas Dasar", "Dokumentasi Inspeksi Sebelumnya"]
+            sarana: [
+              "Hydraulic Rescue Tool (Jaws of Life)",
+              "Tali Kerma/Rope Rescue",
+              "Harness & Karabiner",
+              "Alat Pemotong (Cutter/Saw)",
+              "Lampu Sorot/Searchlight",
+              "Radio Komunikasi (HT)",
+              "Tabung Oksigen Portable",
+              "Alat Pemadam Api Ringan (APAR)",
+              "Stretcher/Tandu Lipat",
+              "Life Jacket/Pelampung",
+            ],
+            kendaraan: [
+              "STNK (Asli & Fotokopi)",
+              "KIR Kendaraan",
+              "Surat Izin Operasional",
+              "Buku Panduan Kendaraan",
+              "Ban Serep",
+              "Dongkrak & Kunci Roda",
+              "Segitiga Pengaman",
+              "Kotak P3K",
+              "Toolkit/Perkakas Dasar",
+              "Dokumentasi Inspeksi Sebelumnya",
+            ]
           }
         };
         return lists[kategori]?.[type] || [];
@@ -124,247 +199,457 @@ export default function DetailInspeksi() {
       const saranaList = getKelengkapanList(inspeksi.kategoriKendaraan, 'sarana');
       const kendaraanList = getKelengkapanList(inspeksi.kategoriKendaraan, 'kendaraan');
 
-      // Add logo if exists
+      // Add logo and header - PERSIS seperti attachment pertama
       let yPos = 20;
+      
       try {
-        // Logo placeholder - you can add actual logo here
-        doc.setFontSize(16);
-        doc.setFont("helvetica", "bold");
-        doc.text("PT JASAMARGA JALANLAYANG CIKAMPEK", 105, yPos, { align: "center" });
-        yPos += 7;
-        doc.setFontSize(12);
-        doc.text("INSPEKSI PERIODIK KENDARAAN LAYANAN OPERASI", 105, yPos, { align: "center" });
-        yPos += 12;
+        // Add logo di kiri - ukuran proporsional dan tidak terlalu besar
+        const logoImg = new Image();
+        logoImg.src = '/logo/logo_jjc.png';
+        await new Promise((resolve, reject) => {
+          logoImg.onload = resolve;
+          logoImg.onerror = reject;
+          setTimeout(reject, 3000);
+        }).catch(() => console.log('Logo not loaded'));
+        
+        if (logoImg.complete && logoImg.width > 0) {
+          // Logo: 35x35mm - ukuran yang lebih proporsional
+          doc.addImage(logoImg, 'PNG', 15, 12, 35, 35);
+        }
       } catch (e) {
-        console.error("Error adding header:", e);
+        console.log("Logo tidak tersedia, skip");
       }
 
-      // Info boxes
-      doc.setFontSize(9);
-      doc.setFont("helvetica", "normal");
+      // Header text - positioned next to logo
+      const textStartX = 55; // Start position after logo
+      
+      doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
+      doc.text("PT JASAMARGA JALANLAYANG CIKAMPEK", textStartX, 24);
+      
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "bold");
+      doc.text("INSPEKSI PERIODIK KENDARAAN LAYANAN OPERASI", textStartX, 34);
+      
+      // Garis horizontal TEBAL di bawah header
+      doc.setLineWidth(1.2);
+      doc.line(10, 50, 200, 50);
+      
+      yPos = 57;
+
+      // Info boxes - exact match with preview (improved layout)
+      doc.setLineWidth(0.5);
+      
+      // Draw main border for info section
+      doc.rect(10, yPos, 190, 20);
+      // Vertical divider
+      doc.line(105, yPos, 105, yPos + 20);
+      
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "bold");
       
       // Left box - Hari & Tanggal
-      doc.rect(20, yPos, 85, 15);
-      doc.text("HARI", 22, yPos + 5);
-      doc.text(": " + new Date(inspeksi.tanggalInspeksi).toLocaleDateString('id-ID', { weekday: 'long' }), 45, yPos + 5);
-      doc.text("TANGGAL", 22, yPos + 10);
-      doc.text(": " + new Date(inspeksi.tanggalInspeksi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }), 45, yPos + 10);
+      doc.text("HARI", 12, yPos + 6);
+      doc.setFont("helvetica", "normal");
+      doc.text(": " + new Date(inspeksi.tanggalInspeksi).toLocaleDateString('id-ID', { weekday: 'long' }), 30, yPos + 6);
+      
+      doc.setFont("helvetica", "bold");
+      doc.text("TANGGAL", 12, yPos + 13);
+      doc.setFont("helvetica", "normal");
+      doc.text(": " + new Date(inspeksi.tanggalInspeksi).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }), 30, yPos + 13);
       
       // Right box - Unit & No Polisi
-      doc.rect(105, yPos, 85, 15);
-      doc.text("UNIT", 107, yPos + 5);
       doc.setFont("helvetica", "bold");
-      doc.text(": " + inspeksi.kategoriKendaraan, 130, yPos + 5);
-      doc.setFont("helvetica", "normal");
-      doc.text("NO. POLISI", 107, yPos + 10);
-      doc.setFont("helvetica", "bold");
-      doc.text(": " + inspeksi.nomorKendaraan, 130, yPos + 10);
+      doc.text("UNIT", 107, yPos + 6);
+      doc.text(": " + inspeksi.kategoriKendaraan, 125, yPos + 6);
       
-      yPos += 20;
+      doc.text("NO. POLISI", 107, yPos + 13);
+      doc.setFontSize(10);
+      doc.text(": " + inspeksi.nomorKendaraan, 125, yPos + 13);
+      
+      yPos += 22;
 
-      // Table 1: KELENGKAPAN PETUGAS
+      // Kelengkapan Sarana Table with exact same logic as preview
+      const getLabelSarana = () => {
+        if (inspeksi.kategoriKendaraan === "KAMTIB") return "KELENGKAPAN PETUGAS";
+        return `KELENGKAPAN SARANA ${inspeksi.kategoriKendaraan}`;
+      };
+
       const saranaRows = saranaList.map((item, idx) => {
-        const status = kelengkapanSarana[item];
-        const jumlah = dataKhusus.jumlahSarana?.[item] || '';
+        const data = kelengkapanSarana[item];
+        const isAda = data?.ada === true;
+        const isTidak = data?.ada === false;
+        const jumlah = isAda ? (data?.jumlah || '-') : '-';
+        const isBaik = isAda && data?.kondisi === 'BAIK';
+        const isRusakRingan = isAda && data?.kondisi === 'RUSAK_RINGAN';
+        const isRusakBerat = isAda && data?.kondisi === 'RUSAK_BERAT';
+
         return [
           (idx + 1).toString(),
           item,
-          status ? '✓' : '',
-          status === false ? '✓' : '',
-          jumlah,
-          status ? '✓' : '',
-          '', ''
+          isAda ? '✓' : '',
+          isTidak ? '✓' : '',
+          jumlah.toString(),
+          isBaik ? '✓' : '',
+          isRusakRingan ? '✓' : '',
+          isRusakBerat ? '✓' : ''
         ];
       });
 
       autoTable(doc, {
         startY: yPos,
         head: [[
-          { content: 'KELENGKAPAN PETUGAS', colSpan: 8, styles: { halign: 'left', fontStyle: 'bold', fillColor: [220, 220, 220] } }
+          { content: getLabelSarana(), colSpan: 8, styles: { halign: 'left', fontStyle: 'bold', fillColor: [200, 200, 200] } }
         ], [
           'NO', 'URAIAN', 
-          { content: 'STATUS', colSpan: 2 },
+          { content: 'STATUS', colSpan: 2, styles: { halign: 'center' } },
           'JUMLAH',
-          { content: 'KONDISI', colSpan: 3 }
+          { content: 'KONDISI', colSpan: 3, styles: { halign: 'center' } }
         ], [
           '', '',
-          'ADA', 'TIDAK',
+          'Ada', 'Tidak',
           '',
           'BAIK', 'RUSAK RINGAN', 'RUSAK BERAT'
         ]],
         body: saranaRows,
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 1.5, lineColor: [0, 0, 0], lineWidth: 0.1 },
-        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+        styles: { 
+          fontSize: 7, 
+          cellPadding: 1.8, 
+          lineColor: [0, 0, 0], 
+          lineWidth: 0.3,
+          textColor: [0, 0, 0]
+        },
+        headStyles: { 
+          fillColor: [240, 240, 240], 
+          textColor: [0, 0, 0], 
+          fontStyle: 'bold', 
+          halign: 'center', 
+          fontSize: 7,
+          lineWidth: 0.5
+        },
         columnStyles: {
           0: { halign: 'center', cellWidth: 10 },
           1: { halign: 'left', cellWidth: 'auto' },
-          2: { halign: 'center', cellWidth: 12 },
-          3: { halign: 'center', cellWidth: 12 },
-          4: { halign: 'center', cellWidth: 15 },
-          5: { halign: 'center', cellWidth: 12 },
-          6: { halign: 'center', cellWidth: 25 },
-          7: { halign: 'center', cellWidth: 25 },
+          2: { halign: 'center', cellWidth: 15 },
+          3: { halign: 'center', cellWidth: 15 },
+          4: { halign: 'center', cellWidth: 18 },
+          5: { halign: 'center', cellWidth: 18 },
+          6: { halign: 'center', cellWidth: 27 },
+          7: { halign: 'center', cellWidth: 27 },
         },
+        margin: { left: 10, right: 10 }
       });
 
-      // Table 2: KELENGKAPAN KENDARAAN
+      // Kelengkapan Kendaraan Table
       const kendaraanRows = kendaraanList.map((item, idx) => {
-        const status = kelengkapanKendaraan[item];
-        const jumlah = dataKhusus.jumlahKendaraan?.[item] || '';
+        const data = kelengkapanKendaraan[item];
+        const isAda = data?.ada === true;
+        const isTidak = data?.ada === false;
+        const jumlah = isAda ? (data?.jumlah || '-') : '-';
+        const isBaik = isAda && data?.kondisi === 'BAIK';
+        const isRusakRingan = isAda && data?.kondisi === 'RUSAK_RINGAN';
+        const isRusakBerat = isAda && data?.kondisi === 'RUSAK_BERAT';
+
         return [
           (idx + 1).toString(),
           item,
-          status ? '✓' : '',
-          status === false ? '✓' : '',
-          jumlah,
-          status ? '✓' : '',
-          '', ''
+          isAda ? '✓' : '',
+          isTidak ? '✓' : '',
+          jumlah.toString(),
+          isBaik ? '✓' : '',
+          isRusakRingan ? '✓' : '',
+          isRusakBerat ? '✓' : ''
         ];
       });
 
       autoTable(doc, {
-        startY: (doc as any).lastAutoTable.finalY + 2,
+        startY: (doc as any).lastAutoTable.finalY + 1,
         head: [[
-          { content: 'KELENGKAPAN KENDARAAN', colSpan: 8, styles: { halign: 'left', fontStyle: 'bold', fillColor: [220, 220, 220] } }
+          { content: 'KELENGKAPAN KENDARAAN', colSpan: 8, styles: { halign: 'left', fontStyle: 'bold', fillColor: [200, 200, 200] } }
         ], [
           'NO', 'URAIAN',
-          { content: 'STATUS', colSpan: 2 },
+          { content: 'STATUS', colSpan: 2, styles: { halign: 'center' } },
           'JUMLAH',
-          { content: 'KONDISI', colSpan: 3 }
+          { content: 'KONDISI', colSpan: 3, styles: { halign: 'center' } }
         ], [
           '', '',
-          'ADA', 'TIDAK',
+          'Ada', 'Tidak',
           '',
           'BAIK', 'RUSAK RINGAN', 'RUSAK BERAT'
         ]],
         body: kendaraanRows,
         theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 1.5, lineColor: [0, 0, 0], lineWidth: 0.1 },
-        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+        styles: { 
+          fontSize: 7, 
+          cellPadding: 1.8, 
+          lineColor: [0, 0, 0], 
+          lineWidth: 0.3,
+          textColor: [0, 0, 0]
+        },
+        headStyles: { 
+          fillColor: [240, 240, 240], 
+          textColor: [0, 0, 0], 
+          fontStyle: 'bold', 
+          halign: 'center', 
+          fontSize: 7,
+          lineWidth: 0.5
+        },
         columnStyles: {
           0: { halign: 'center', cellWidth: 10 },
           1: { halign: 'left', cellWidth: 'auto' },
-          2: { halign: 'center', cellWidth: 12 },
-          3: { halign: 'center', cellWidth: 12 },
-          4: { halign: 'center', cellWidth: 15 },
-          5: { halign: 'center', cellWidth: 12 },
-          6: { halign: 'center', cellWidth: 25 },
-          7: { halign: 'center', cellWidth: 25 },
+          2: { halign: 'center', cellWidth: 15 },
+          3: { halign: 'center', cellWidth: 15 },
+          4: { halign: 'center', cellWidth: 18 },
+          5: { halign: 'center', cellWidth: 18 },
+          6: { halign: 'center', cellWidth: 27 },
+          7: { halign: 'center', cellWidth: 27 },
         },
+        margin: { left: 10, right: 10 }
       });
 
-      // Masa Berlaku Dokumen Table
-      const masaBerlakuData = [
-        ['STNK', dataKhusus.masaBerlakuSTNK ? new Date(dataKhusus.masaBerlakuSTNK).toLocaleDateString('id-ID') : '-'],
-        ['KIR', dataKhusus.masaBerlakuKIR ? new Date(dataKhusus.masaBerlakuKIR).toLocaleDateString('id-ID') : '-'],
-        ['SIM Operator 1', dataKhusus.masaBerlakuSIMPetugas1 ? new Date(dataKhusus.masaBerlakuSIMPetugas1).toLocaleDateString('id-ID') : '-'],
-        ['SIM Operator 2', dataKhusus.masaBerlakuSIMPetugas2 ? new Date(dataKhusus.masaBerlakuSIMPetugas2).toLocaleDateString('id-ID') : '-'],
-        ['Service', dataKhusus.tanggalService ? new Date(dataKhusus.tanggalService).toLocaleDateString('id-ID') : '-'],
-        ['BBM', (dataKhusus.jumlahBBM || '-') + ' BAR'],
-      ];
-
-      autoTable(doc, {
-        startY: (doc as any).lastAutoTable.finalY + 2,
-        head: [[{ content: 'MASA BERLAKU DOKUMEN', colSpan: 6, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
-        body: [masaBerlakuData.slice(0, 3), masaBerlakuData.slice(3, 6)],
-        theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 2, lineColor: [0, 0, 0], lineWidth: 0.1 },
-        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
-        columnStyles: {
-          0: { halign: 'center', cellWidth: 31.67, fontStyle: 'bold' },
-          1: { halign: 'center', cellWidth: 31.67 },
-          2: { halign: 'center', cellWidth: 31.67, fontStyle: 'bold' },
-          3: { halign: 'center', cellWidth: 31.67 },
-          4: { halign: 'center', cellWidth: 31.67, fontStyle: 'bold' },
-          5: { halign: 'center', cellWidth: 31.67 },
-        },
-      });
-
-      // Catatan
-      if (dataKhusus.catatan) {
-        yPos = (doc as any).lastAutoTable.finalY + 5;
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "bold");
-        doc.text("CATATAN:", 20, yPos);
-        doc.setFont("helvetica", "normal");
-        const splitCatatan = doc.splitTextToSize(dataKhusus.catatan, 170);
-        doc.text(splitCatatan, 20, yPos + 5);
-        yPos += splitCatatan.length * 5 + 10;
-      } else {
-        yPos = (doc as any).lastAutoTable.finalY + 5;
+      // Masa Berlaku Dokumen Table - exact match with preview
+      if (dataKhusus.masaBerlakuSTNK) {
+        autoTable(doc, {
+          startY: (doc as any).lastAutoTable.finalY + 1,
+          head: [
+            [{ content: 'MASA BERLAKU DOKUMEN', colSpan: 6, styles: { halign: 'left', fontStyle: 'bold', fillColor: [200, 200, 200], fontSize: 7 } }],
+            [
+              { content: 'STNK', styles: { fontStyle: 'bold', fontSize: 7 } },
+              { content: 'KIR', styles: { fontStyle: 'bold', fontSize: 7 } },
+              { content: 'SIM Operator 1', styles: { fontStyle: 'bold', fontSize: 7 } },
+              { content: 'SIM Operator 2', styles: { fontStyle: 'bold', fontSize: 7 } },
+              { content: 'Service', styles: { fontStyle: 'bold', fontSize: 7 } },
+              { content: 'BBM', styles: { fontStyle: 'bold', fontSize: 7 } }
+            ]
+          ],
+          body: [[
+            dataKhusus.masaBerlakuSTNK ? new Date(dataKhusus.masaBerlakuSTNK).toLocaleDateString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '-',
+            dataKhusus.masaBerlakuKIR ? new Date(dataKhusus.masaBerlakuKIR).toLocaleDateString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '-',
+            dataKhusus.masaBerlakuSIMPetugas1 ? new Date(dataKhusus.masaBerlakuSIMPetugas1).toLocaleDateString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '-',
+            dataKhusus.masaBerlakuSIMPetugas2 ? new Date(dataKhusus.masaBerlakuSIMPetugas2).toLocaleDateString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '-',
+            (dataKhusus.tanggalService || dataKhusus.masaBerlakuService) ? new Date(dataKhusus.tanggalService || dataKhusus.masaBerlakuService).toLocaleDateString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '-',
+            dataKhusus.jumlahBBM ? `${dataKhusus.jumlahBBM} BAR` : '-'
+          ]],
+          theme: 'grid',
+          styles: { 
+            fontSize: 7, 
+            cellPadding: 2.5, 
+            lineColor: [0, 0, 0], 
+            lineWidth: 0.3, 
+            halign: 'center',
+            textColor: [0, 0, 0]
+          },
+          headStyles: { 
+            fillColor: [240, 240, 240], 
+            textColor: [0, 0, 0], 
+            fontStyle: 'bold', 
+            halign: 'center', 
+            fontSize: 7,
+            lineWidth: 0.5
+          },
+          margin: { left: 10, right: 10 }
+        });
       }
 
-      // Tanda Tangan Section
-      if (yPos > 220) {
+      // NAMA PETUGAS - di halaman pertama
+      yPos = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 8 : yPos + 8;
+      
+      // Check if we need new page for signatures
+      if (yPos > 200) {
         doc.addPage();
         yPos = 20;
       }
 
-      doc.setFontSize(9);
+      doc.setFontSize(8);
       doc.setFont("helvetica", "bold");
-      
-      // Petugas 1
-      doc.text("Petugas 1", 30, yPos);
-      doc.setFont("helvetica", "normal");
-      doc.text(inspeksi.namaPetugas, 30, yPos + 5);
-      if (dataKhusus.ttdPetugas1) {
-        try {
-          doc.addImage(dataKhusus.ttdPetugas1, "PNG", 25, yPos + 8, 40, 20);
-        } catch (e) {
-          console.error("Error adding ttd petugas 1:", e);
-        }
-      }
-      
-      // Petugas 2
-      if (inspeksi.namaPetugas2) {
-        doc.setFont("helvetica", "bold");
-        doc.text("Petugas 2", 80, yPos);
+      doc.text("NAMA PETUGAS", 12, yPos);
+      yPos += 8;
+
+      if (inspeksi.kategoriKendaraan === "RESCUE") {
+        // RESCUE: Only 1 petugas
+        doc.setFontSize(7);
         doc.setFont("helvetica", "normal");
-        doc.text(inspeksi.namaPetugas2, 80, yPos + 5);
+        doc.text("Petugas Lapangan", 50, yPos, { align: 'center' });
+        
+        if (dataKhusus.ttdPetugas1) {
+          try {
+            doc.addImage(dataKhusus.ttdPetugas1, "PNG", 30, yPos + 3, 40, 20);
+          } catch (e) {
+            console.error("Error adding ttd petugas 1:", e);
+          }
+        }
+        
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.text(dataKhusus.namaPetugas1 || inspeksi.namaPetugas, 50, yPos + 27, { align: 'center' });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6);
+        doc.text(`NIP: ${dataKhusus.nipPetugas1 || '-'}`, 50, yPos + 31, { align: 'center' });
+      } else {
+        // DEREK, PLAZA, KAMTIB: 2 petugas side by side
+        doc.setFontSize(7);
+        doc.setFont("helvetica", "normal");
+        
+        // Petugas 1
+        doc.text("Petugas 1", 50, yPos, { align: 'center' });
+        if (dataKhusus.ttdPetugas1) {
+          try {
+            doc.addImage(dataKhusus.ttdPetugas1, "PNG", 30, yPos + 3, 40, 20);
+          } catch (e) {
+            console.error("Error adding ttd petugas 1:", e);
+          }
+        }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.text(dataKhusus.namaPetugas1 || inspeksi.namaPetugas, 50, yPos + 27, { align: 'center' });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6);
+        doc.text(`NIP: ${dataKhusus.nipPetugas1 || inspeksi.nipPetugas || '-'}`, 50, yPos + 31, { align: 'center' });
+
+        // Petugas 2
+        doc.setFontSize(7);
+        doc.text("Petugas 2", 150, yPos, { align: 'center' });
         if (dataKhusus.ttdPetugas2) {
           try {
-            doc.addImage(dataKhusus.ttdPetugas2, "PNG", 75, yPos + 8, 40, 20);
+            doc.addImage(dataKhusus.ttdPetugas2, "PNG", 130, yPos + 3, 40, 20);
           } catch (e) {
             console.error("Error adding ttd petugas 2:", e);
           }
         }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.text(inspeksi.namaPetugas2 || dataKhusus.namaPetugas2 || '-', 150, yPos + 27, { align: 'center' });
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(6);
+        doc.text(`NIP: ${inspeksi.nipPetugas2 || dataKhusus.nipPetugas2 || '-'}`, 150, yPos + 31, { align: 'center' });
       }
+
+      // Manager Approval - di halaman pertama
+      yPos += 40;
+      doc.setLineWidth(0.3);
+      doc.line(10, yPos, 200, yPos);
+      yPos += 8;
+
+      doc.setFontSize(7);
       
       // Manager Traffic
+      doc.setFont("helvetica", "normal");
+      doc.text("PT JMTO", 55, yPos, { align: 'center' });
+      
+      if (inspeksi.ttdManagerTraffic) {
+        try {
+          doc.addImage(inspeksi.ttdManagerTraffic, "PNG", 35, yPos + 3, 40, 18);
+        } catch (e) {
+          console.error("Error adding ttd manager traffic:", e);
+        }
+      }
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.text("Manager Traffic", 55, yPos + 25, { align: 'center' });
       if (inspeksi.approvedAtTraffic) {
-        doc.setFont("helvetica", "bold");
-        doc.text("Manager Traffic", 130, yPos);
         doc.setFont("helvetica", "normal");
-        doc.text(new Date(inspeksi.approvedAtTraffic).toLocaleDateString("id-ID"), 130, yPos + 5);
-        if (inspeksi.ttdManagerTraffic) {
-          try {
-            doc.addImage(inspeksi.ttdManagerTraffic, "PNG", 125, yPos + 8, 40, 20);
-          } catch (e) {
-            console.error("Error adding ttd manager traffic:", e);
-          }
-        }
+        doc.setFontSize(6);
+        doc.text(new Date(inspeksi.approvedAtTraffic).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }), 55, yPos + 29, { align: 'center' });
       }
-      
-      yPos += 35;
-      
+
       // Manager Operational
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "normal");
+      doc.text("PT JJC", 145, yPos, { align: 'center' });
+      
+      if (inspeksi.ttdManagerOperasional) {
+        try {
+          doc.addImage(inspeksi.ttdManagerOperasional, "PNG", 125, yPos + 3, 40, 18);
+        } catch (e) {
+          console.error("Error adding ttd manager operational:", e);
+        }
+      }
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.text("NIK", 145, yPos + 25, { align: 'center' });
       if (inspeksi.approvedAtOperational) {
-        doc.setFont("helvetica", "bold");
-        doc.text("Manager Operational", 130, yPos);
         doc.setFont("helvetica", "normal");
-        doc.text(new Date(inspeksi.approvedAtOperational).toLocaleDateString("id-ID"), 130, yPos + 5);
-        if (inspeksi.ttdManagerOperasional) {
-          try {
-            doc.addImage(inspeksi.ttdManagerOperasional, "PNG", 125, yPos + 8, 40, 20);
-          } catch (e) {
-            console.error("Error adding ttd manager operational:", e);
+        doc.setFontSize(6);
+        doc.text(new Date(inspeksi.approvedAtOperational).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }), 145, yPos + 29, { align: 'center' });
+      }
+
+      // Lampiran Foto Dokumen - mulai halaman kedua
+      const photos = [
+        { label: 'STNK', file: dataKhusus.fotoSTNK },
+        { label: 'KIR', file: dataKhusus.fotoKIR },
+        { label: 'SIM Petugas 1', file: dataKhusus.fotoSIMPetugas1 },
+        { label: 'SIM Petugas 2', file: dataKhusus.fotoSIMPetugas2 },
+        { label: 'Bukti Service', file: dataKhusus.fotoService },
+        { label: 'BBM', file: dataKhusus.fotoBBM },
+      ].filter(photo => photo.file);
+
+      if (photos.length > 0) {
+        // Split photos into pages of 3
+        for (let i = 0; i < photos.length; i += 3) {
+          doc.addPage();
+          const pagePhotos = photos.slice(i, i + 3);
+          const pageNum = Math.floor(i / 3) + 1;
+          const totalPages = Math.ceil(photos.length / 3);
+          
+          yPos = 20;
+          doc.setFontSize(9);
+          doc.setFont("helvetica", "bold");
+          doc.text("LAMPIRAN FOTO DOKUMEN", 15, yPos);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7);
+          doc.text(`Halaman ${pageNum} dari ${totalPages}`, 195, yPos, { align: 'right' });
+          
+          yPos = 30;
+          
+          for (const photo of pagePhotos) {
+            try {
+              doc.setFontSize(8);
+              doc.setFont("helvetica", "bold");
+              doc.text(`Foto ${photo.label}`, 15, yPos);
+              
+              // Add photo
+              const img = new Image();
+              img.src = photo.file;
+              await new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+                setTimeout(resolve, 2000);
+              });
+              
+              if (img.complete && img.width > 0) {
+                const maxWidth = 180;
+                const maxHeight = 60;
+                let width = img.width;
+                let height = img.height;
+                
+                const ratio = Math.min(maxWidth / width, maxHeight / height);
+                width = width * ratio;
+                height = height * ratio;
+                
+                const xPos = 15 + (180 - width) / 2;
+                doc.addImage(img, 'JPEG', xPos, yPos + 5, width, height);
+              }
+              
+              yPos += 70;
+            } catch (e) {
+              console.error(`Error adding photo ${photo.label}:`, e);
+              yPos += 70;
+            }
           }
         }
       }
       
-      // Generate PDF as data URI
+      // Generate PDF as Blob (better for large files)
+      const pdfBlob = doc.output("blob");
       const pdfDataUri = doc.output("datauristring");
+      
+      if (forPreview) {
+        // For preview, just return the blob URL
+        return URL.createObjectURL(pdfBlob);
+      }
       
       // Save to database
       const response = await fetch(`/api/inspeksi/${inspeksi.id}/generate-pdf`, {
@@ -386,24 +671,93 @@ export default function DetailInspeksi() {
         pdfUrl: data.pdfUrl,
       });
       
-      alert("PDF berhasil dibuat!");
-      
-      // Auto download
+      // Auto download using Blob (avoid blocked popup)
+      const blobUrl = URL.createObjectURL(pdfBlob);
       const link = document.createElement("a");
-      link.href = pdfDataUri;
-      link.download = `Inspeksi_${inspeksi.nomorKendaraan}_${new Date().getTime()}.pdf`;
+      link.href = blobUrl;
+      link.download = `Inspeksi_${inspeksi.nomorKendaraan}_${new Date(inspeksi.tanggalInspeksi).toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      
+      // Clean up blob URL
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
+      
+      alert("PDF berhasil dibuat dan didownload!");
+      return null;
     } catch (error: any) {
       console.error("Error generating PDF:", error);
-      alert(error.message || "Gagal membuat PDF");
+      if (!forPreview) {
+        alert(error.message || "Gagal membuat PDF");
+      }
+      throw error;
+    }
+  };
+
+  const handlePreviewPDF = async () => {
+    try {
+      setGeneratingPDF(true);
+      const pdfUrl = await generatePDFDocument(true);
+      if (pdfUrl) {
+        setPreviewPdfUrl(pdfUrl);
+        setShowPreview(true);
+      }
+    } catch (error) {
+      console.error("Error previewing PDF:", error);
+      alert("Gagal membuat preview PDF");
     } finally {
       setGeneratingPDF(false);
     }
   };
 
+  const handleGeneratePDF = async () => {
+    try {
+      setGeneratingPDF(true);
+      await generatePDFDocument(false);
+    } catch (error) {
+      // Error already handled in generatePDFDocument
+    } finally {
+      setGeneratingPDF(false);
+    }
+  };
+
+  const handleClosePreview = () => {
+    if (previewPdfUrl) {
+      URL.revokeObjectURL(previewPdfUrl);
+      setPreviewPdfUrl(null);
+    }
+    setShowPreview(false);
+  };
+
   const handleDownloadPDF = () => {
     if (inspeksi?.pdfUrl) {
-      window.open(inspeksi.pdfUrl, "_blank");
+      try {
+        // Convert data URI to Blob to avoid popup blocker
+        const arr = inspeksi.pdfUrl.split(',');
+        const mime = arr[0].match(/:(.*?);/)?.[1] || 'application/pdf';
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+        }
+        const blob = new Blob([u8arr], { type: mime });
+        
+        // Create download link
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = `Inspeksi_${inspeksi.nomorKendaraan}_${new Date(inspeksi.tanggalInspeksi).toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Clean up
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
+      } catch (error) {
+        console.error("Error downloading PDF:", error);
+        alert("Gagal mendownload PDF. Silakan generate ulang.");
+      }
     }
   };
 
@@ -463,6 +817,27 @@ export default function DetailInspeksi() {
           
           {inspeksi.status === "APPROVED_BY_OPERATIONAL" && (
             <div className="flex gap-3">
+              <button
+                onClick={handlePreviewPDF}
+                disabled={generatingPDF}
+                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {generatingPDF ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    Membuat Preview...
+                  </>
+                ) : (
+                  <>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                      <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
+                    </svg>
+                    Preview PDF
+                  </>
+                )}
+              </button>
+              
               {inspeksi.pdfUrl ? (
                 <button
                   onClick={handleDownloadPDF}
@@ -531,6 +906,68 @@ export default function DetailInspeksi() {
           </div>
         </div>
       </div>
+
+      {/* PDF Preview Modal */}
+      {showPreview && previewPdfUrl && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-6xl h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-4 border-b bg-gradient-to-r from-purple-600 to-indigo-600">
+              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                  <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
+                </svg>
+                Preview PDF - Inspeksi {inspeksi.nomorKendaraan}
+              </h2>
+              <button
+                onClick={handleClosePreview}
+                className="text-white hover:bg-white hover:bg-opacity-20 rounded-lg p-2 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Modal Body - PDF Viewer */}
+            <div className="flex-1 overflow-hidden">
+              <iframe
+                src={previewPdfUrl}
+                className="w-full h-full border-0"
+                title="PDF Preview"
+              />
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between p-4 border-t bg-gray-50">
+              <p className="text-sm text-gray-600">
+                💡 Pastikan layout sudah sesuai sebelum generate PDF final
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={handleClosePreview}
+                  className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  Tutup
+                </button>
+                <button
+                  onClick={() => {
+                    handleClosePreview();
+                    handleGeneratePDF();
+                  }}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  OK, Generate PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

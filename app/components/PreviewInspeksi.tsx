@@ -139,23 +139,27 @@ export default function PreviewInspeksi({ inspeksi }: PreviewInspeksiProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-2xl overflow-hidden">
-      <div className="border-2 border-black" style={{ fontFamily: 'Arial, sans-serif' }}>
-        {/* Header dengan Logo */}
-        <div className="border-b-2 border-black">
-          <div className="flex items-center gap-6 p-6">
+      <div style={{ fontFamily: 'Arial, sans-serif' }}>
+        {/* Header dengan Logo - ukuran proporsional */}
+        <div className="p-8 pb-6">
+          <div className="flex items-center gap-6">
             <div className="flex-shrink-0">
-              <img src="/logo/logo_jjc.png" alt="Logo Jasamarga" className="w-32 h-32 object-contain" />
+              {/* Logo ukuran sedang dan proporsional */}
+              <img src="/logo/logo_jjc.png" alt="Logo Jasamarga" className="w-28 h-28 object-contain" />
             </div>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold text-black mb-2 uppercase">
+              <h1 className="text-2xl font-bold text-black mb-3 uppercase tracking-wide">
                 PT JASAMARGA JALANLAYANG CIKAMPEK
               </h1>
-              <h2 className="text-base font-semibold text-black uppercase">
-                Inspeksi Periodik Kendaraan Layanan Operasi
+              <h2 className="text-base font-bold text-black uppercase">
+                INSPEKSI PERIODIK KENDARAAN LAYANAN OPERASI
               </h2>
             </div>
           </div>
         </div>
+
+        {/* Garis horizontal tebal seperti attachment */}
+        <div className="border-t-4 border-black"></div>
 
         {/* Info Inspeksi */}
         <div className="border-b-2 border-black">

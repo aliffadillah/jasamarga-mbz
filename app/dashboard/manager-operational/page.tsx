@@ -12,33 +12,27 @@ interface Inspeksi {
   nomorKendaraan: string;
   lokasiInspeksi: string;
   tanggalInspeksi: string;
-  namaPetugas: string;
-  nipPetugas: string;
+  status: string;
+  approvedByTraffic?: string | null;
+  approvedAtTraffic?: string | null;
+  approvedAtOperational?: string | null;
+  ttdManagerTraffic?: string | null;
+  ttdManagerOperasional?: string | null;
+  dataKhusus?: any;
+  createdAt: string;
+  updatedAt?: string;
+  rejectionNote?: string | null;
+  rejectedBy?: string | null;
+  petugas?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  // Legacy fields (might not be in new API response)
+  namaPetugas?: string;
+  nipPetugas?: string;
   namaPetugas2?: string | null;
   nipPetugas2?: string | null;
-  status: string;
-  approvedByTraffic: string | null;
-  approvedAtTraffic: string | null;
-  ttdManagerTraffic: string | null;
-  dataKhusus: any;
-  createdAt: string;
-  // Add more fields for preview
-  nomorSTNK?: string | null;
-  masaBerlakuSTNK?: string | null;
-  fotoSTNK?: string | null;
-  nomorKIR?: string | null;
-  masaBerlakuKIR?: string | null;
-  fotoKIR?: string | null;
-  masaBerlakuSIMPetugas1?: string | null;
-  fotoSIMPetugas1?: string | null;
-  masaBerlakuSIMPetugas2?: string | null;
-  fotoSIMPetugas2?: string | null;
-  tanggalService?: string | null;
-  fotoService?: string | null;
-  jumlahBBM?: string | null;
-  fotoBBM?: string | null;
-  kelengkapanKendaraan?: any;
-  catatan?: string | null;
 }
 
 export default function ManagerOperationalDashboard() {
@@ -57,25 +51,45 @@ export default function ManagerOperationalDashboard() {
   const fetchInspeksi = async () => {
     try {
       setLoading(true);
+      console.log("Fetching inspeksi data...");
+      
       // Optimasi: Fetch hanya data yang diperlukan dengan limit
-      const response = await fetch("/api/inspeksi?limit=50");
-      if (response.ok) {
-        const result = await response.json();
-        // Handle both old and new response format
-        const data = result.data || result;
-        
-        const pending = data.filter(
-          (item: Inspeksi) => item.status === "APPROVED_BY_TRAFFIC"
-        );
-        const approved = data.filter(
-          (item: Inspeksi) => item.status === "APPROVED_BY_OPERATIONAL"
-        );
-        setInspeksiList(pending);
-        setApprovedList(approved);
+      const response = await fetch("/api/inspeksi?limit=100");
+      
+      console.log("Response status:", response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error("API Error:", errorData);
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
+      
+      const result = await response.json();
+      console.log("API Response:", result);
+      
+      // Handle both old and new response format
+      const data = result.data || result;
+      console.log("Data array:", data);
+      
+      if (!Array.isArray(data)) {
+        console.error("Data is not an array:", data);
+        throw new Error("Invalid data format from API");
+      }
+      
+      const pending = data.filter(
+        (item: Inspeksi) => item.status === "APPROVED_BY_TRAFFIC"
+      );
+      const approved = data.filter(
+        (item: Inspeksi) => item.status === "APPROVED_BY_OPERATIONAL"
+      );
+      
+      console.log(`Found ${pending.length} pending and ${approved.length} approved inspections`);
+      
+      setInspeksiList(pending);
+      setApprovedList(approved);
     } catch (error) {
       console.error("Error fetching inspeksi:", error);
-      alert("Gagal memuat data inspeksi");
+      alert("Gagal memuat data inspeksi: " + (error instanceof Error ? error.message : String(error)));
     } finally {
       setLoading(false);
     }
@@ -289,10 +303,12 @@ export default function ManagerOperationalDashboard() {
                           <div className="text-sm text-gray-600 space-y-1">
                             <p className="flex items-center gap-2">
                               <span className="font-semibold">👤 Petugas:</span>
-                              {inspeksi.namaPetugas} ({inspeksi.nipPetugas})
+                              {inspeksi.petugas?.name || inspeksi.namaPetugas || inspeksi.dataKhusus?.namaPetugas1 || '-'}
+                              {(inspeksi.nipPetugas || inspeksi.dataKhusus?.nipPetugas1) && 
+                                ` (${inspeksi.nipPetugas || inspeksi.dataKhusus?.nipPetugas1})`}
                             </p>
                             <p className="flex items-center gap-2">
-                              <span className="font-semibold">� Tanggal:</span>
+                              <span className="font-semibold">📅 Tanggal:</span>
                               {new Date(inspeksi.tanggalInspeksi).toLocaleDateString("id-ID", {
                                 day: "numeric",
                                 month: "long",
@@ -365,7 +381,9 @@ export default function ManagerOperationalDashboard() {
                           <div className="text-sm text-gray-700 space-y-1">
                             <p className="flex items-center gap-2">
                               <span className="font-semibold">👤 Petugas:</span>
-                              {inspeksi.namaPetugas} ({inspeksi.nipPetugas})
+                              {inspeksi.petugas?.name || inspeksi.namaPetugas || inspeksi.dataKhusus?.namaPetugas1 || '-'}
+                              {(inspeksi.nipPetugas || inspeksi.dataKhusus?.nipPetugas1) && 
+                                ` (${inspeksi.nipPetugas || inspeksi.dataKhusus?.nipPetugas1})`}
                             </p>
                             <p className="flex items-center gap-2">
                               <span className="font-semibold">📅 Inspeksi:</span>
